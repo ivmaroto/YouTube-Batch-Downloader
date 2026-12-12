@@ -1,13 +1,22 @@
+import { QueuePanel, useQueuedIds, useQueueStore } from "@/modules/queue";
 import { SearchPanel } from "@/modules/search";
 
 export function App() {
+  const addToQueue = useQueueStore((state) => state.add);
+  const queuedIds = useQueuedIds();
+
   return (
     <main className="flex h-full flex-col">
       <header className="border-b border-zinc-800 px-6 py-4">
         <h1 className="text-lg font-semibold tracking-tight">YouTube Batch Downloader</h1>
       </header>
-      <div className="flex min-h-0 flex-1 flex-col p-6">
-        <SearchPanel />
+      <div className="flex min-h-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-col p-6">
+          <SearchPanel onAddToQueue={addToQueue} queuedIds={queuedIds} />
+        </div>
+        <aside className="flex w-80 shrink-0 flex-col border-l border-zinc-800 p-6 lg:w-96">
+          <QueuePanel />
+        </aside>
       </div>
     </main>
   );

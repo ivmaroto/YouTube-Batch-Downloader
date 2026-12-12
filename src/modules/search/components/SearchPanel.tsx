@@ -4,12 +4,16 @@ import { SearchBar } from "./SearchBar";
 import { SearchFeedback } from "./SearchFeedback";
 import { SearchResultList } from "./SearchResultList";
 
+const NO_QUEUED_IDS: ReadonlySet<string> = new Set();
+
 interface SearchPanelProps {
   /** Omit to render the add buttons disabled. */
   onAddToQueue?: (video: VideoSearchResult) => void;
+  /** Ids of the videos already queued, rendered as added. */
+  queuedIds?: ReadonlySet<string>;
 }
 
-export function SearchPanel({ onAddToQueue }: SearchPanelProps) {
+export function SearchPanel({ onAddToQueue, queuedIds = NO_QUEUED_IDS }: SearchPanelProps) {
   const { state, search } = useVideoSearch();
   const hasResults = state.status === "success" && state.results.length > 0;
 
@@ -23,7 +27,7 @@ export function SearchPanel({ onAddToQueue }: SearchPanelProps) {
       />
       <div className="min-h-0 flex-1 overflow-y-auto">
         {hasResults ? (
-          <SearchResultList results={state.results} onAdd={onAddToQueue} />
+          <SearchResultList results={state.results} queuedIds={queuedIds} onAdd={onAddToQueue} />
         ) : (
           <SearchFeedback state={state} />
         )}
