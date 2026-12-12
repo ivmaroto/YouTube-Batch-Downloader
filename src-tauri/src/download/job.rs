@@ -57,7 +57,9 @@ async fn run_yt_dlp(
     cancellation: &CancellationToken,
     mut on_progress: impl FnMut(ProgressUpdate),
 ) -> Result<JobOutcome, DownloadError> {
-    let args = download_args(video_id, destination, quality, &sidecar_dir()?);
+    let ffmpeg_dir = yt_dlp::sidecar_dir()
+        .ok_or_else(|| YtDlpError::Unavailable("the app folder could not be located".to_owned()))?;
+    let args = download_args(video_id, destination, quality, &ffmpeg_dir);
     let (mut events, child) = yt_dlp::command(app)?
         .args(args)
         .spawn()
@@ -141,14 +143,6 @@ fn download_args(
         .chain(progress::yt_dlp_args())
         .chain(["--".to_owned(), video_id.watch_url()])
         .collect()
-}
-
-/// The ffmpeg sidecar is installed next to the app executable, like every Tauri sidecar.
-fn sidecar_dir() -> Result<PathBuf, YtDlpError> {
-    std::env::current_exe()
-        .ok()
-        .and_then(|exe| exe.parent().map(Path::to_path_buf))
-        .ok_or_else(|| YtDlpError::Unavailable("the app folder could not be located".to_owned()))
 }
 
 fn parse_file_path(line: &str) -> Option<PathBuf> {

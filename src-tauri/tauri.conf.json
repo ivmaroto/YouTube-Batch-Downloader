@@ -35,7 +35,11 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
-    "externalBin": ["binaries/yt-dlp", "binaries/ffmpeg"]
+    "externalBin": ["binaries/yt-dlp", "binaries/ffmpeg"],
+    "resources": {
+      "../LICENSE": "licenses/LICENSE.txt",
+      "licenses/*": "licenses/"
+    }
   },
   "mainBinaryName": "youtube-batch-downloader"
 }

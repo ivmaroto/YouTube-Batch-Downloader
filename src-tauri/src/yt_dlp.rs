@@ -1,7 +1,13 @@
-//! Runs the yt-dlp sidecar bundled with the app and classifies its failures.
+//! Runs yt-dlp and classifies its failures.
 
-use tauri::AppHandle;
+mod updater;
+
+use std::path::{Path, PathBuf};
+
+use tauri::{AppHandle, Manager};
 use tauri_plugin_shell::{ShellExt, process::Command};
+
+pub use updater::{ManagedYtDlp, spawn_update};
 
 const SIDECAR_NAME: &str = "yt-dlp";
 
@@ -64,12 +70,33 @@ pub enum YtDlpError {
     Failed(String),
 }
 
-/// Builds a yt-dlp sidecar command with the base arguments already applied.
+/// Builds a yt-dlp command with the base arguments already applied. Uses the updated copy once
+/// it is ready, and the sidecar bundled with the app until then.
 pub fn command(app: &AppHandle) -> Result<Command, YtDlpError> {
-    app.shell()
-        .sidecar(SIDECAR_NAME)
-        .map(|command| command.args(BASE_ARGS))
-        .map_err(|error| YtDlpError::Unavailable(error.to_string()))
+    let shell = app.shell();
+    let command = match app.state::<ManagedYtDlp>().path() {
+        Some(path) => shell.command(path),
+        None => shell
+            .sidecar(SIDECAR_NAME)
+            .map_err(|error| YtDlpError::Unavailable(error.to_string()))?,
+    };
+    Ok(command.args(BASE_ARGS))
+}
+
+/// Folder of the bundled sidecars (yt-dlp and ffmpeg): the one that holds the app executable.
+pub fn sidecar_dir() -> Option<PathBuf> {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(Path::to_path_buf))
+}
+
+/// Version of the yt-dlp in use, such as `2026.12.06`.
+#[tauri::command]
+pub async fn yt_dlp_version(app: AppHandle) -> Result<String, String> {
+    run(&app, &["--version"])
+        .await
+        .map(|version| version.trim().to_owned())
+        .map_err(|error| error.to_string())
 }
 
 /// Runs yt-dlp to completion and returns its standard output.
