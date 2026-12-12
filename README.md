@@ -3,153 +3,153 @@
 [![CI](https://github.com/ivmaroto/YouTube-Batch-Downloader/actions/workflows/ci.yml/badge.svg)](https://github.com/ivmaroto/YouTube-Batch-Downloader/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Aplicación de escritorio para Windows que permite buscar vídeos de YouTube, añadirlos a una cola de descarga y procesarlos todos con una única acción.
+A Windows desktop app to search YouTube videos, add them to a download queue and process the whole queue with a single action.
 
-Pensada para uso personal: no requiere cuenta de Google ni configuración previa. Un usuario no técnico puede usarla nada más instalarla.
+Built for personal use: no Google account and no setup required. A non-technical user can use it right after installing it.
 
-> **Estado:** en desarrollo. Ver [Hoja de ruta](#hoja-de-ruta).
-
----
-
-## Índice
-
-- [Funcionalidades](#funcionalidades)
-- [Requisitos no funcionales](#requisitos-no-funcionales)
-- [Stack tecnológico](#stack-tecnológico)
-- [Arquitectura](#arquitectura)
-- [Instalación para desarrollo](#instalación-para-desarrollo)
-- [Scripts disponibles](#scripts-disponibles)
-- [Estructura del proyecto](#estructura-del-proyecto)
-- [Convenciones de desarrollo](#convenciones-de-desarrollo)
-- [Hoja de ruta](#hoja-de-ruta)
-- [Estrategia de testing](#estrategia-de-testing)
-- [Aviso legal](#aviso-legal)
-- [Licencia](#licencia)
+> **Status:** in development. See the [Roadmap](#roadmap).
 
 ---
 
-## Funcionalidades
+## Table of contents
 
-### Incluidas en el MVP
+- [Features](#features)
+- [Non-functional requirements](#non-functional-requirements)
+- [Tech stack](#tech-stack)
+- [Architecture](#architecture)
+- [Development setup](#development-setup)
+- [Available scripts](#available-scripts)
+- [Project structure](#project-structure)
+- [Development conventions](#development-conventions)
+- [Roadmap](#roadmap)
+- [Testing strategy](#testing-strategy)
+- [Disclaimer](#disclaimer)
+- [License](#license)
 
-- Búsqueda de vídeos por texto.
-- Visualización de resultados.
-- Añadir vídeos a una cola de descarga.
-- Eliminar vídeos de la cola.
-- Vaciar la cola completa.
-- Seleccionar la carpeta de destino.
-- Procesar la cola de descarga.
-- Mostrar el progreso de cada descarga.
-- Mostrar errores de descarga.
-- Historial de descargas de la sesión.
+---
 
-### Fuera del alcance
+## Features
 
-- Inicio de sesión con Google.
-- Gestión de suscripciones.
-- Descarga de playlists o canales completos.
-- Descarga en MP3.
-- Programación de descargas.
-- Sistema de usuarios.
-- Sincronización en la nube.
+### MVP scope
 
-### Pantalla principal
+- Search videos by text.
+- Display search results.
+- Add videos to a download queue.
+- Remove videos from the queue.
+- Clear the whole queue.
+- Choose the destination folder.
+- Process the download queue.
+- Show the progress of each download.
+- Show download errors.
+- Session download history.
+
+### Out of scope
+
+- Google sign-in.
+- Subscription management.
+- Playlist or full-channel downloads.
+- MP3 downloads.
+- Scheduled downloads.
+- User accounts.
+- Cloud sync.
+
+### Main screen
 
 ```
 -------------------------------------------------
-Buscar vídeo
-[___________________] [Buscar]
+Search video
+[___________________] [Search]
 -------------------------------------------------
-Resultados
-[+] Vídeo 1
-[+] Vídeo 2
-[+] Vídeo 3
+Results
+[+] Video 1
+[+] Video 2
+[+] Video 3
 -------------------------------------------------
-Cola de descarga
-Vídeo A
-Vídeo B
-Vídeo C
-[Eliminar]  [Vaciar cola]
+Download queue
+Video A
+Video B
+Video C
+[Remove]  [Clear queue]
 -------------------------------------------------
-[Procesar cola]
+[Process queue]
 -------------------------------------------------
-Estado
-Vídeo A - 100%
-Vídeo B - 40%
-Vídeo C - Pendiente
+Status
+Video A - 100%
+Video B - 40%
+Video C - Pending
 -------------------------------------------------
 ```
 
 ---
 
-## Requisitos no funcionales
+## Non-functional requirements
 
-| Área                   | Requisito                                                              |
-| ---------------------- | ---------------------------------------------------------------------- |
-| Plataforma             | Windows 11 (posible soporte futuro para Linux).                        |
-| Rendimiento            | Colas de al menos 100 vídeos sin bloquear la interfaz.                 |
-| Experiencia de usuario | Interfaz simple, moderna y limpia. Menos de tres clics para descargar. |
-
----
-
-## Stack tecnológico
-
-| Capa                 | Tecnología                                          |
-| -------------------- | --------------------------------------------------- |
-| Escritorio           | [Tauri 2](https://v2.tauri.app/) (Rust)             |
-| Frontend             | React 19 + TypeScript (strict) + Vite               |
-| Estilos              | Tailwind CSS 4                                      |
-| Gestión de estado    | Zustand                                             |
-| Descargas            | [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg |
-| Persistencia local   | JSON en el directorio de datos de la aplicación     |
-| Calidad de código    | ESLint, Prettier, rustfmt, Clippy                   |
-| Integración continua | GitHub Actions                                      |
+| Area            | Requirement                                                               |
+| --------------- | ------------------------------------------------------------------------- |
+| Platform        | Windows 11 (possible future Linux support).                               |
+| Performance     | Queues of at least 100 videos without blocking the UI.                    |
+| User experience | Simple, modern and clean UI. Fewer than three clicks to start a download. |
 
 ---
 
-## Arquitectura
+## Tech stack
 
-La interfaz se divide en cuatro módulos, cada uno con una única responsabilidad:
+| Layer                  | Technology                                          |
+| ---------------------- | --------------------------------------------------- |
+| Desktop                | [Tauri 2](https://v2.tauri.app/) (Rust)             |
+| Frontend               | React 19 + TypeScript (strict) + Vite               |
+| Styling                | Tailwind CSS 4                                      |
+| State management       | Zustand                                             |
+| Downloads              | [yt-dlp](https://github.com/yt-dlp/yt-dlp) + ffmpeg |
+| Local persistence      | JSON in the app data directory                      |
+| Code quality           | ESLint, Prettier, rustfmt, Clippy                   |
+| Continuous integration | GitHub Actions                                      |
+
+---
+
+## Architecture
+
+The UI is split into four modules, each with a single responsibility:
 
 ```
 UI
 │
-├── Search Module     → búsqueda y presentación de resultados
-├── Queue Module      → añadir y eliminar elementos, persistencia de la cola
-├── Download Module   → comunicación con yt-dlp, progreso y errores
-└── Settings Module   → carpeta de destino y configuración de descargas
+├── Search Module     → search and result display
+├── Queue Module      → add and remove items, queue persistence
+├── Download Module   → yt-dlp communication, progress and errors
+└── Settings Module   → destination folder and download settings
 ```
 
-### Flujo principal
+### Main flow
 
 ```
-Buscar vídeo → Resultados → Añadir a cola → Procesar cola → Descarga → Completado
+Search video → Results → Add to queue → Process queue → Download → Done
 ```
 
-### Reparto de responsabilidades
+### Responsibilities
 
-- **Rust (núcleo):** todo lo que es proceso o sistema. Ejecuta yt-dlp, interpreta su progreso, cancela descargas, limita las descargas simultáneas y accede a disco. Así la interfaz nunca se bloquea, incluso con colas de más de 100 vídeos.
-- **React (interfaz):** solo muestra el estado y envía las acciones del usuario mediante comandos de Tauri. El progreso llega como eventos.
+- **Rust (core):** everything related to processes and the system. It runs yt-dlp, parses its progress, cancels downloads, limits concurrent downloads and accesses the disk. This keeps the UI responsive, even with queues of more than 100 videos.
+- **React (UI):** only renders state and sends user actions through Tauri commands. Progress arrives as events.
 
-### Decisiones técnicas
+### Technical decisions
 
-- **Búsqueda sin API key:** se usa `yt-dlp "ytsearch20:texto"`, así que no hace falta la YouTube Data API ni hay cuotas.
-- **yt-dlp y ffmpeg empaquetados** con la aplicación como _sidecars_. ffmpeg es necesario para unir vídeo y audio en calidades superiores a 720p.
-- **Persistencia en JSON** local, sin base de datos.
+- **Search without an API key:** uses `yt-dlp "ytsearch20:query"`, so neither the YouTube Data API nor its quotas are needed.
+- **yt-dlp and ffmpeg bundled** with the app as _sidecars_. ffmpeg is required to merge video and audio above 720p.
+- **Local JSON persistence**, no database.
 
 ---
 
-## Instalación para desarrollo
+## Development setup
 
-### Requisitos previos
+### Prerequisites
 
-- [Node.js](https://nodejs.org/) 22 o superior.
-- [Rust](https://rustup.rs/) estable.
-- Windows: [Build Tools de Visual Studio](https://visualstudio.microsoft.com/visual-cpp-build-tools/) con la carga de trabajo _Desarrollo para el escritorio con C++_. WebView2 ya viene incluido en Windows 11.
+- [Node.js](https://nodejs.org/) 22 or later.
+- Stable [Rust](https://rustup.rs/).
+- Windows: [Visual Studio Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/) with the _Desktop development with C++_ workload. WebView2 ships with Windows 11.
 
-Más detalle en los [prerrequisitos de Tauri](https://v2.tauri.app/start/prerequisites/).
+See the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for details.
 
-### Pasos
+### Steps
 
 ```bash
 git clone https://github.com/ivmaroto/YouTube-Batch-Downloader.git
@@ -158,118 +158,118 @@ npm install
 npm run tauri dev
 ```
 
-La primera ejecución tarda unos minutos mientras se compilan las dependencias de Rust.
+The first run takes a few minutes while the Rust dependencies compile.
 
-### Editor recomendado
+### Recommended editor
 
-[VS Code](https://code.visualstudio.com/). El repositorio incluye en `.vscode/extensions.json` las extensiones recomendadas (rust-analyzer, Tauri, ESLint, Prettier y Tailwind CSS IntelliSense), y VS Code las propone al abrir la carpeta.
-
----
-
-## Scripts disponibles
-
-| Comando                | Descripción                                           |
-| ---------------------- | ----------------------------------------------------- |
-| `npm run tauri dev`    | Arranca la aplicación en modo desarrollo.             |
-| `npm run tauri build`  | Genera los instaladores para Windows (MSI y NSIS).    |
-| `npm run check`        | Ejecuta typecheck, lint y comprobación de formato.    |
-| `npm run typecheck`    | Comprueba los tipos de TypeScript.                    |
-| `npm run lint`         | Analiza el código con ESLint.                         |
-| `npm run lint:fix`     | Corrige automáticamente lo que ESLint pueda arreglar. |
-| `npm run format`       | Formatea el código con Prettier.                      |
-| `npm run format:check` | Comprueba el formato sin modificar archivos.          |
-
-En `src-tauri/`: `cargo fmt` y `cargo clippy --all-targets -- -D warnings`.
+[VS Code](https://code.visualstudio.com/). The repository lists the recommended extensions in `.vscode/extensions.json` (rust-analyzer, Tauri, ESLint, Prettier and Tailwind CSS IntelliSense), and VS Code offers to install them when you open the folder.
 
 ---
 
-## Estructura del proyecto
+## Available scripts
+
+| Command                | Description                                  |
+| ---------------------- | -------------------------------------------- |
+| `npm run tauri dev`    | Start the app in development mode.           |
+| `npm run tauri build`  | Build the Windows installers (MSI and NSIS). |
+| `npm run check`        | Run typecheck, lint and format check.        |
+| `npm run typecheck`    | Check TypeScript types.                      |
+| `npm run lint`         | Lint the code with ESLint.                   |
+| `npm run lint:fix`     | Automatically fix what ESLint can fix.       |
+| `npm run format`       | Format the code with Prettier.               |
+| `npm run format:check` | Check formatting without modifying files.    |
+
+In `src-tauri/`: `cargo fmt` and `cargo clippy --all-targets -- -D warnings`.
+
+---
+
+## Project structure
 
 ```
 .
 ├── src/                    # Frontend (React + TypeScript)
-│   ├── app/                # Composición de la aplicación (layout raíz)
+│   ├── app/                # App composition (root layout)
 │   ├── modules/
-│   │   ├── search/         # Búsqueda de vídeos y resultados
-│   │   ├── queue/          # Cola de descarga y su persistencia
-│   │   ├── download/       # Progreso, estados y errores de descarga
-│   │   └── settings/       # Carpeta de destino y opciones de descarga
-│   └── shared/             # Componentes y utilidades sin dominio propio
-├── src-tauri/              # Núcleo en Rust (comandos, procesos yt-dlp, eventos)
-└── .github/workflows/      # Integración continua
+│   │   ├── search/         # Video search and results
+│   │   ├── queue/          # Download queue and its persistence
+│   │   ├── download/       # Download progress, states and errors
+│   │   └── settings/       # Destination folder and download options
+│   └── shared/             # Domain-agnostic components and utilities
+├── src-tauri/              # Rust core (commands, yt-dlp processes, events)
+└── .github/workflows/      # Continuous integration
 ```
 
-Cada módulo agrupa sus componentes, hooks, store y tipos. Un módulo puede usar `shared/`, pero no importa el interior de otro módulo: solo lo que este exporta en su `index.ts`.
+Each module groups its own components, hooks, store and types. A module may use `shared/`, but never reaches into another module's internals: it only imports what that module exports from its `index.ts`.
 
 ---
 
-## Convenciones de desarrollo
+## Development conventions
 
 ### TypeScript
 
-- Modo `strict` activado.
-- Sin `any` (ESLint lo trata como error).
-- Interfaces explícitas.
+- `strict` mode enabled.
+- No `any` (ESLint treats it as an error).
+- Explicit interfaces.
 
 ### React
 
-- Componentes funcionales y hooks.
-- Componentes pequeños, con una única responsabilidad.
+- Function components and hooks.
+- Small components with a single responsibility.
 
-### Código
+### Code
 
-- Evitar duplicidad.
-- Nombres descriptivos y funciones cortas.
-- Comentarios solo cuando aporten valor.
+- Avoid duplication.
+- Descriptive names and short functions.
+- Comments only when they add value.
 
 ### Git
 
-- Mensajes de commit según [Conventional Commits](https://www.conventionalcommits.org/es/v1.0.0/).
-- Una rama y una pull request por fase. El CI debe estar en verde antes de mergear.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
+- One branch and one pull request per phase. CI must be green before merging.
 
-### Principio rector
+### Guiding principle
 
-> Priorizar simplicidad, mantenibilidad y funcionalidad real frente a complejidad técnica o funcionalidades avanzadas.
-
----
-
-## Hoja de ruta
-
-El desarrollo se hace por verticales completas: cada fase entrega funcionalidad que se puede probar de principio a fin.
-
-| Fase | Verticales | Contenido                                                             | Estado        |
-| ---- | ---------- | --------------------------------------------------------------------- | ------------- |
-| 0    | —          | Fundaciones: Tauri, React, TypeScript, Tailwind, ESLint, Prettier, CI | ✅ Completada |
-| 1    | V1         | Buscador funcional                                                    | ⏳ Pendiente  |
-| 2    | V2 + V3    | Cola funcional y persistencia de la cola                              | ⏳ Pendiente  |
-| 3    | V4 + V5    | Integración de yt-dlp y procesado de la cola                          | ⏳ Pendiente  |
-| 4    | V6         | Progreso, estados, errores, cancelación e historial de la sesión      | ⏳ Pendiente  |
-| 5    | V7         | Configuración: carpeta de destino y calidad                           | ⏳ Pendiente  |
-| 6    | V8         | Mejoras de UX, instalador y actualización de yt-dlp                   | ⏳ Pendiente  |
+> Favor simplicity, maintainability and real functionality over technical complexity or advanced features.
 
 ---
 
-## Estrategia de testing
+## Roadmap
 
-Antes de dar una fase por terminada se prueban los siguientes casos:
+Development follows complete vertical slices: each phase delivers functionality that can be tested end to end.
 
-| Área      | Casos                                                                             |
-| --------- | --------------------------------------------------------------------------------- |
-| Búsquedas | Búsqueda válida, búsqueda vacía, búsqueda sin resultados.                         |
-| Cola      | Añadir, eliminar, vaciar.                                                         |
-| Descargas | Vídeo corto, vídeo largo, varios vídeos.                                          |
-| Errores   | Sin conexión, carpeta inexistente, disco lleno, URL inválida, descarga cancelada. |
-
----
-
-## Aviso legal
-
-Este proyecto es una herramienta de uso personal y no está afiliado, patrocinado ni respaldado por YouTube ni por Google.
-
-El usuario es el único responsable de cómo la utiliza. Descarga solo contenido del que tengas los derechos o permiso para hacerlo, y respeta los [Términos del Servicio de YouTube](https://www.youtube.com/t/terms) y la legislación de propiedad intelectual de tu país.
+| Phase | Slices  | Scope                                                                 | Status     |
+| ----- | ------- | --------------------------------------------------------------------- | ---------- |
+| 0     | —       | Foundations: Tauri, React, TypeScript, Tailwind, ESLint, Prettier, CI | ✅ Done    |
+| 1     | V1      | Working search                                                        | ⏳ Pending |
+| 2     | V2 + V3 | Working queue and queue persistence                                   | ⏳ Pending |
+| 3     | V4 + V5 | yt-dlp integration and queue processing                               | ⏳ Pending |
+| 4     | V6      | Progress, states, errors, cancellation and session history            | ⏳ Pending |
+| 5     | V7      | Settings: destination folder and quality                              | ⏳ Pending |
+| 6     | V8      | UX improvements, installer and yt-dlp updates                         | ⏳ Pending |
 
 ---
 
-## Licencia
+## Testing strategy
 
-Distribuido bajo la licencia [MIT](LICENSE).
+Before a phase is considered done, the following cases are tested:
+
+| Area      | Cases                                                                    |
+| --------- | ------------------------------------------------------------------------ |
+| Search    | Valid search, empty search, search with no results.                      |
+| Queue     | Add, remove, clear.                                                      |
+| Downloads | Short video, long video, multiple videos.                                |
+| Errors    | No internet, missing folder, full disk, invalid URL, cancelled download. |
+
+---
+
+## Disclaimer
+
+This is a personal-use tool and is not affiliated with, sponsored or endorsed by YouTube or Google.
+
+Users are solely responsible for how they use it. Only download content you own or have permission to download, and comply with the [YouTube Terms of Service](https://www.youtube.com/t/terms) and the copyright laws of your country.
+
+---
+
+## License
+
+Distributed under the [MIT](LICENSE) license.
