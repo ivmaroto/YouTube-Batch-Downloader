@@ -138,6 +138,8 @@ Search video → Results → Add to queue → Process queue → Download → Don
 - **Local JSON persistence**, no database: the queue is saved in `queue.json` and the settings in `settings.json`, both in the app data folder.
 - **Downloads:** "Process queue" sends the queued video ids, the chosen quality and the destination folder to Rust, which downloads them in queue order, two at a time, named `Title [id].ext`. Each change of state is emitted as a `download-status` event, and `download-finished` is emitted when the whole batch is done.
 - **Quality:** 1080p, 720p and 480p download the best streams up to that height and always produce MP4 (1080p is the default). "Best available" has no limit; it keeps MP4 when the streams fit in it and falls back to MKV otherwise, as happens with most 4K and HDR videos.
+- **File manager:** completed videos have a _Show in folder_ action and the destination folder can be opened from the settings. Both go through two narrow Rust commands (`reveal_file`, `open_folder`) that only accept existing absolute paths of the expected kind, instead of exposing the opener plugin's generic `open_path`, so the UI can never launch an executable.
+- **App icon:** drawn in `app-icon.svg`. After editing it, regenerate the icons with `npx tauri icon app-icon.svg` and keep only the files listed under `bundle.icon` in `tauri.conf.json` (plus `icon.png`).
 - **Destination folder:** chosen with the system folder picker (`tauri-plugin-dialog`, limited to opening folders). Until the user picks one, videos go to their Downloads folder; the path is not stored, so it follows the system if it changes.
 
 ---

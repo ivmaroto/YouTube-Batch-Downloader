@@ -1,3 +1,5 @@
+import { ShowInFolderButton } from "@/shared/components/ShowInFolderButton";
+
 import { describeDownloadState } from "../describeDownloadState";
 import type { DownloadState } from "../types";
 import { isFinished, useDownloadStore } from "../useDownloadStore";
@@ -38,6 +40,15 @@ export function DownloadStatusBadge({ videoId }: DownloadStatusBadgeProps) {
           {description}
         </p>
         {!isFinished(state) && <CancelDownloadButton videoId={videoId} />}
+        {state.status === "completed" && state.filePath && (
+          <ShowInFolderButton
+            path={state.filePath}
+            target="file"
+            className="shrink-0 text-xs text-zinc-400 transition-colors hover:text-zinc-100"
+          >
+            Show in folder
+          </ShowInFolderButton>
+        )}
       </div>
       {state.status === "downloading" && (
         <DownloadProgressBar percent={state.progress === null ? 0 : state.progress.percent} />

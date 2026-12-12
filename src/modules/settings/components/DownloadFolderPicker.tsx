@@ -1,3 +1,6 @@
+import { FolderIcon } from "@/shared/components/icons";
+import { ShowInFolderButton } from "@/shared/components/ShowInFolderButton";
+
 import { pickFolder } from "../api";
 import { useDefaultDownloadFolder } from "../useDefaultDownloadFolder";
 
@@ -10,11 +13,12 @@ interface DownloadFolderPickerProps {
 
 export function DownloadFolderPicker({ folder, isLocked, onChange }: DownloadFolderPickerProps) {
   const defaultFolder = useDefaultDownloadFolder();
-  const shownFolder = folder ?? defaultFolder ?? "Downloads";
+  const folderPath = folder ?? defaultFolder;
+  const shownFolder = folderPath ?? "Downloads";
 
   const chooseFolder = async () => {
     try {
-      const chosen = await pickFolder(folder ?? defaultFolder);
+      const chosen = await pickFolder(folderPath);
       if (chosen) {
         onChange(chosen);
       }
@@ -35,6 +39,17 @@ export function DownloadFolderPicker({ folder, isLocked, onChange }: DownloadFol
         >
           <bdi>{shownFolder}</bdi>
         </p>
+        {folderPath && (
+          <ShowInFolderButton
+            key={folderPath}
+            path={folderPath}
+            target="folder"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-zinc-700 text-zinc-300 transition-colors hover:border-zinc-500 hover:text-zinc-100"
+          >
+            <FolderIcon className="size-4" />
+            <span className="sr-only">Open the folder</span>
+          </ShowInFolderButton>
+        )}
         <button
           type="button"
           disabled={isLocked}

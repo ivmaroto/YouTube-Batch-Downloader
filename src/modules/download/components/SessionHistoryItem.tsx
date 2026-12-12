@@ -1,5 +1,8 @@
 import { memo } from "react";
 
+import { FolderIcon } from "@/shared/components/icons";
+import { ShowInFolderButton } from "@/shared/components/ShowInFolderButton";
+
 import type { SessionHistoryEntry } from "../types";
 
 const OUTCOMES: Record<SessionHistoryEntry["status"], { icon: string; className: string }> = {
@@ -36,6 +39,16 @@ export const SessionHistoryItem = memo(function SessionHistoryItem({
           <p className="truncate text-red-400">{entry.error.message}</p>
         )}
       </div>
+      {entry.status === "completed" && entry.filePath && (
+        <ShowInFolderButton
+          path={entry.filePath}
+          target="file"
+          className="shrink-0 rounded p-0.5 text-zinc-500 transition-colors hover:text-zinc-100"
+        >
+          <FolderIcon className="size-4" />
+          <span className="sr-only">Show "{entry.title}" in its folder</span>
+        </ShowInFolderButton>
+      )}
       <time
         dateTime={new Date(entry.finishedAt).toISOString()}
         className="shrink-0 text-zinc-500 tabular-nums"

@@ -53,6 +53,21 @@ describe("queue store", () => {
     expect(queuedIds()).toEqual(["a"]);
   });
 
+  it("adds several videos at once, skipping the ones already queued", () => {
+    queue().add(video("b"));
+    queue().addMany([video("a"), video("b"), video("c"), video("a")]);
+
+    expect(queuedIds()).toEqual(["b", "a", "c"]);
+  });
+
+  it("keeps the same queue when every video is already queued", () => {
+    queue().addMany([video("a"), video("b")]);
+    const before = queue().items;
+    queue().addMany([video("b"), video("a")]);
+
+    expect(queue().items).toBe(before);
+  });
+
   it("removes a single video", () => {
     ["a", "b", "c"].forEach((id) => {
       queue().add(video(id));
