@@ -29,7 +29,7 @@ jobs:
       - run: npm run build
 
   rust:
-    name: Rust (fmt, clippy) on Windows
+    name: Rust (fmt, clippy, test) on Windows
     runs-on: windows-latest
     defaults:
       run:
@@ -40,7 +40,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      # tauri::generate_context! requires the frontend bundle to exist at compile time.
+      # tauri::generate_context! requires the frontend bundle to exist at compile time,
+      # and `npm ci` downloads the yt-dlp sidecar that tauri-build expects.
       - run: npm ci && npm run build
         working-directory: .
       - run: rustup component add rustfmt clippy
@@ -49,3 +50,4 @@ jobs:
           workspaces: src-tauri
       - run: cargo fmt --check
       - run: cargo clippy --all-targets --locked -- -D warnings
+      - run: cargo test --locked

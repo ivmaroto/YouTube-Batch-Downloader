@@ -154,9 +154,11 @@ See the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for det
 ```bash
 git clone https://github.com/ivmaroto/YouTube-Batch-Downloader.git
 cd YouTube-Batch-Downloader
-npm install
+npm ci
 npm run tauri dev
 ```
+
+`npm ci` also downloads the pinned [yt-dlp](https://github.com/yt-dlp/yt-dlp) release into `src-tauri/binaries/` (verified against its SHA-256 checksum). The binary is not committed; run `npm run fetch:yt-dlp` to download it again.
 
 The first run takes a few minutes while the Rust dependencies compile.
 
@@ -178,8 +180,9 @@ The first run takes a few minutes while the Rust dependencies compile.
 | `npm run lint:fix`     | Automatically fix what ESLint can fix.       |
 | `npm run format`       | Format the code with Prettier.               |
 | `npm run format:check` | Check formatting without modifying files.    |
+| `npm run fetch:yt-dlp` | Download the pinned yt-dlp sidecar.          |
 
-In `src-tauri/`: `cargo fmt` and `cargo clippy --all-targets -- -D warnings`.
+In `src-tauri/`: `cargo fmt`, `cargo clippy --all-targets -- -D warnings` and `cargo test`.
 
 ---
 
@@ -196,6 +199,10 @@ In `src-tauri/`: `cargo fmt` and `cargo clippy --all-targets -- -D warnings`.
 │   │   └── settings/       # Destination folder and download options
 │   └── shared/             # Domain-agnostic components and utilities
 ├── src-tauri/              # Rust core (commands, yt-dlp processes, events)
+│   ├── src/search/         # search_videos command and yt-dlp output parsing
+│   ├── src/yt_dlp.rs       # Runs the yt-dlp sidecar and classifies its errors
+│   └── binaries/           # Downloaded sidecars (git-ignored)
+├── scripts/                # Development scripts (yt-dlp download)
 └── .github/workflows/      # Continuous integration
 ```
 
@@ -240,7 +247,7 @@ Development follows complete vertical slices: each phase delivers functionality 
 | Phase | Slices  | Scope                                                                 | Status     |
 | ----- | ------- | --------------------------------------------------------------------- | ---------- |
 | 0     | —       | Foundations: Tauri, React, TypeScript, Tailwind, ESLint, Prettier, CI | ✅ Done    |
-| 1     | V1      | Working search                                                        | ⏳ Pending |
+| 1     | V1      | Working search                                                        | ✅ Done    |
 | 2     | V2 + V3 | Working queue and queue persistence                                   | ⏳ Pending |
 | 3     | V4 + V5 | yt-dlp integration and queue processing                               | ⏳ Pending |
 | 4     | V6      | Progress, states, errors, cancellation and session history            | ⏳ Pending |
