@@ -174,8 +174,9 @@ The first run takes a few minutes while the Rust dependencies compile.
 | ---------------------- | -------------------------------------------- |
 | `npm run tauri dev`    | Start the app in development mode.           |
 | `npm run tauri build`  | Build the Windows installers (MSI and NSIS). |
-| `npm run check`        | Run typecheck, lint and format check.        |
+| `npm run check`        | Run typecheck, lint, format check and tests. |
 | `npm run typecheck`    | Check TypeScript types.                      |
+| `npm test`             | Run the unit tests with Vitest.              |
 | `npm run lint`         | Lint the code with ESLint.                   |
 | `npm run lint:fix`     | Automatically fix what ESLint can fix.       |
 | `npm run format`       | Format the code with Prettier.               |
@@ -248,7 +249,7 @@ Development follows complete vertical slices: each phase delivers functionality 
 | ----- | ------- | --------------------------------------------------------------------- | ---------- |
 | 0     | —       | Foundations: Tauri, React, TypeScript, Tailwind, ESLint, Prettier, CI | ✅ Done    |
 | 1     | V1      | Working search                                                        | ✅ Done    |
-| 2     | V2 + V3 | Working queue and queue persistence                                   | ⏳ Pending |
+| 2     | V2 + V3 | Working queue and queue persistence                                   | ✅ Done    |
 | 3     | V4 + V5 | yt-dlp integration and queue processing                               | ⏳ Pending |
 | 4     | V6      | Progress, states, errors, cancellation and session history            | ⏳ Pending |
 | 5     | V7      | Settings: destination folder and quality                              | ⏳ Pending |
@@ -263,7 +264,7 @@ Before a phase is considered done, the following cases are tested:
 | Area      | Cases                                                                    |
 | --------- | ------------------------------------------------------------------------ |
 | Search    | Valid search, empty search, search with no results.                      |
-| Queue     | Add, remove, clear.                                                      |
+| Queue     | Add, remove, clear, no duplicates, persistence across restarts.          |
 | Downloads | Short video, long video, multiple videos.                                |
 | Errors    | No internet, missing folder, full disk, invalid URL, cancelled download. |
 

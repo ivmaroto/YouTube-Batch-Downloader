@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
@@ -31,5 +32,8 @@ export default defineConfig({
     // WebView2 on Windows is Chromium-based and always up to date.
     target: "chrome105",
     sourcemap: Boolean(process.env.TAURI_ENV_DEBUG),
+  },
+  test: {
+    include: ["src/**/*.test.ts"],
   },
 });
