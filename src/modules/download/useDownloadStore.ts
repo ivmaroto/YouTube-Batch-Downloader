@@ -4,6 +4,7 @@ import { cancelDownload, cancelQueue, processQueue, toDownloadFailure } from "./
 import type {
   DownloadableVideo,
   DownloadFailure,
+  DownloadOptions,
   DownloadState,
   DownloadStatusEvent,
   FinishedDownloadState,
@@ -22,7 +23,7 @@ interface DownloadStoreState {
   isProcessing: boolean;
   /** Why the last attempt to start processing was rejected, if it was. */
   startError: DownloadFailure | null;
-  start: (videos: readonly DownloadableVideo[]) => Promise<void>;
+  start: (videos: readonly DownloadableVideo[], options: DownloadOptions) => Promise<void>;
   cancel: (videoId: string) => void;
   cancelAll: () => void;
   applyStatus: (event: DownloadStatusEvent) => void;
@@ -35,7 +36,7 @@ export const useDownloadStore = create<DownloadStoreState>()((set, get) => ({
   titles: {},
   isProcessing: false,
   startError: null,
-  start: async (videos) => {
+  start: async (videos, options) => {
     if (get().isProcessing || videos.length === 0) {
       return;
     }
@@ -50,7 +51,10 @@ export const useDownloadStore = create<DownloadStoreState>()((set, get) => ({
       },
     }));
     try {
-      await processQueue(videos.map(({ id }) => id));
+      await processQueue(
+        videos.map(({ id }) => id),
+        options,
+      );
     } catch (error) {
       set({ isProcessing: false, states: previousStates, startError: toDownloadFailure(error) });
     }

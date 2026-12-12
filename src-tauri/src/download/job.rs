@@ -7,6 +7,7 @@ use tauri_plugin_shell::process::CommandEvent;
 use tokio_util::sync::CancellationToken;
 
 use super::progress::{self, ProgressUpdate};
+use super::quality::VideoQuality;
 use super::{DownloadError, VideoId, partial_files, process};
 use crate::yt_dlp::{self, YtDlpError};
 
@@ -16,27 +17,32 @@ const FILE_PATH_MARKER: &str = "[ytbd:file] ";
 /// Keeps titles short enough for Windows paths, which are limited to 260 characters by default.
 const OUTPUT_TEMPLATE: &str = "%(title).150B [%(id)s].%(ext)s";
 
-/// Best quality up to 1080p, preferring MP4/M4A streams so the merged file plays everywhere.
-/// Becomes configurable in the settings phase.
-const FORMAT_SORT: &str = "res:1080,ext:mp4:m4a";
-
 pub enum JobOutcome {
     /// Holds the path of the saved file, if yt-dlp reported it.
     Completed(Option<PathBuf>),
     Cancelled,
 }
 
-/// Downloads `video_id` into `destination`, reporting progress through `on_progress`.
+/// Downloads `video_id` into `destination` at `quality`, reporting progress through `on_progress`.
 ///
 /// When the download does not complete, its temporary files are removed before returning.
 pub async fn download(
     app: &AppHandle,
     video_id: &VideoId,
     destination: &Path,
+    quality: VideoQuality,
     cancellation: &CancellationToken,
     on_progress: impl FnMut(ProgressUpdate),
 ) -> Result<JobOutcome, DownloadError> {
-    let result = run_yt_dlp(app, video_id, destination, cancellation, on_progress).await;
+    let result = run_yt_dlp(
+        app,
+        video_id,
+        destination,
+        quality,
+        cancellation,
+        on_progress,
+    )
+    .await;
     if !matches!(result, Ok(JobOutcome::Completed(_))) {
         partial_files::remove(destination, video_id);
     }
@@ -47,10 +53,11 @@ async fn run_yt_dlp(
     app: &AppHandle,
     video_id: &VideoId,
     destination: &Path,
+    quality: VideoQuality,
     cancellation: &CancellationToken,
     mut on_progress: impl FnMut(ProgressUpdate),
 ) -> Result<JobOutcome, DownloadError> {
-    let args = download_args(video_id, destination, &sidecar_dir()?);
+    let args = download_args(video_id, destination, quality, &sidecar_dir()?);
     let (mut events, child) = yt_dlp::command(app)?
         .args(args)
         .spawn()
@@ -106,13 +113,14 @@ async fn run_yt_dlp(
     }
 }
 
-fn download_args(video_id: &VideoId, destination: &Path, ffmpeg_dir: &Path) -> Vec<String> {
+fn download_args(
+    video_id: &VideoId,
+    destination: &Path,
+    quality: VideoQuality,
+    ffmpeg_dir: &Path,
+) -> Vec<String> {
     let print_file_path = format!("after_move:{FILE_PATH_MARKER}%(filepath)s");
     let options = [
-        "--format-sort",
-        FORMAT_SORT,
-        "--merge-output-format",
-        "mp4",
         "--ffmpeg-location",
         &ffmpeg_dir.to_string_lossy(),
         "--paths",
@@ -126,8 +134,10 @@ fn download_args(video_id: &VideoId, destination: &Path, ffmpeg_dir: &Path) -> V
     ]
     .map(str::to_owned);
 
-    options
+    quality
+        .yt_dlp_args()
         .into_iter()
+        .chain(options)
         .chain(progress::yt_dlp_args())
         .chain(["--".to_owned(), video_id.watch_url()])
         .collect()
@@ -156,6 +166,7 @@ mod tests {
         download_args(
             &VideoId::parse("dQw4w9WgXcQ").unwrap(),
             Path::new("/home/me/Downloads"),
+            VideoQuality::Max720p,
             Path::new("/opt/app"),
         )
     }
@@ -180,9 +191,14 @@ mod tests {
     }
 
     #[test]
-    fn uses_the_bundled_ffmpeg_and_merges_to_mp4() {
+    fn uses_the_bundled_ffmpeg() {
+        assert_eq!(value_after(&sample_args(), "--ffmpeg-location"), "/opt/app");
+    }
+
+    #[test]
+    fn applies_the_chosen_quality() {
         let args = sample_args();
-        assert_eq!(value_after(&args, "--ffmpeg-location"), "/opt/app");
+        assert_eq!(value_after(&args, "--format-sort"), "res:720,ext:mp4:m4a");
         assert_eq!(value_after(&args, "--merge-output-format"), "mp4");
     }
 

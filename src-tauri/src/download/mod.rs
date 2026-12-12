@@ -8,10 +8,11 @@ mod job;
 mod partial_files;
 mod process;
 mod progress;
+mod quality;
 mod video_id;
 
 use std::collections::{HashMap, VecDeque};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::pin::pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -25,6 +26,7 @@ pub use error::DownloadError;
 use events::DownloadStatus;
 use job::JobOutcome;
 use progress::ProgressUpdate;
+pub use quality::VideoQuality;
 use video_id::VideoId;
 
 /// Two parallel downloads use the connection well without YouTube throttling the app.
@@ -121,30 +123,35 @@ impl DownloadEngine {
     }
 }
 
+/// What every download of a queue run shares.
+struct RunSettings {
+    destination: PathBuf,
+    quality: VideoQuality,
+}
+
 /// Starts downloading `video_ids` in order and returns immediately; progress arrives as events.
+///
+/// Without a `destination`, videos are saved to the user's Downloads folder.
 #[tauri::command]
 pub fn process_queue(
     app: AppHandle,
     engine: State<'_, DownloadEngine>,
     video_ids: Vec<String>,
+    quality: VideoQuality,
+    destination: Option<PathBuf>,
 ) -> Result<(), DownloadError> {
-    let destination = app
-        .path()
-        .download_dir()
-        .map_err(|error| DownloadError::DestinationUnavailable(error.to_string()))?;
-    if !destination.is_dir() {
-        return Err(DownloadError::DestinationUnavailable(format!(
-            "{} does not exist.",
-            destination.display()
-        )));
-    }
+    let destination = resolve_destination(&app, destination)?;
 
     let workers = video_ids.len().min(MAX_PARALLEL_DOWNLOADS);
     if !engine.begin(video_ids) {
         return Err(DownloadError::AlreadyRunning);
     }
 
-    tauri::async_runtime::spawn(process_all(app, destination, workers));
+    let settings = RunSettings {
+        destination,
+        quality,
+    };
+    tauri::async_runtime::spawn(process_all(app, settings, workers));
     Ok(())
 }
 
@@ -182,16 +189,34 @@ pub fn on_exit_requested(app: &AppHandle, api: &ExitRequestApi) {
     });
 }
 
+fn resolve_destination(app: &AppHandle, chosen: Option<PathBuf>) -> Result<PathBuf, DownloadError> {
+    let destination = match chosen {
+        Some(folder) => folder,
+        None => app
+            .path()
+            .download_dir()
+            .map_err(|error| DownloadError::DestinationUnavailable(error.to_string()))?,
+    };
+    // A relative path would depend on the folder the app was started from.
+    if !destination.is_absolute() || !destination.is_dir() {
+        return Err(DownloadError::DestinationUnavailable(format!(
+            "{} does not exist.",
+            destination.display()
+        )));
+    }
+    Ok(destination)
+}
+
 fn report_cancelled(app: &AppHandle, video_ids: &[String]) {
     for video_id in video_ids {
         events::emit_status(app, video_id, DownloadStatus::Cancelled);
     }
 }
 
-async fn process_all(app: AppHandle, destination: PathBuf, workers: usize) {
-    let destination = Arc::new(destination);
+async fn process_all(app: AppHandle, settings: RunSettings, workers: usize) {
+    let settings = Arc::new(settings);
     let workers: Vec<_> = (0..workers)
-        .map(|_| tauri::async_runtime::spawn(run_worker(app.clone(), Arc::clone(&destination))))
+        .map(|_| tauri::async_runtime::spawn(run_worker(app.clone(), Arc::clone(&settings))))
         .collect();
 
     for worker in workers {
@@ -204,10 +229,10 @@ async fn process_all(app: AppHandle, destination: PathBuf, workers: usize) {
 }
 
 /// Takes videos from the queue one by one, so they start in queue order.
-async fn run_worker(app: AppHandle, destination: Arc<PathBuf>) {
+async fn run_worker(app: AppHandle, settings: Arc<RunSettings>) {
     let engine = app.state::<DownloadEngine>();
     while let Some((video_id, cancellation)) = engine.next_job() {
-        download_one(&app, &video_id, &destination, &cancellation).await;
+        download_one(&app, &video_id, &settings, &cancellation).await;
         engine.finish_job(&video_id);
     }
 }
@@ -215,7 +240,7 @@ async fn run_worker(app: AppHandle, destination: Arc<PathBuf>) {
 async fn download_one(
     app: &AppHandle,
     video_id: &str,
-    destination: &Path,
+    settings: &RunSettings,
     cancellation: &CancellationToken,
 ) {
     events::emit_status(
@@ -227,7 +252,21 @@ async fn download_one(
     let report_progress =
         |update: ProgressUpdate| events::emit_status(app, video_id, update.into());
     let result = match VideoId::parse(video_id) {
-        Ok(id) => job::download(app, &id, destination, cancellation, report_progress).await,
+        Ok(id) => {
+            let RunSettings {
+                destination,
+                quality,
+            } = settings;
+            job::download(
+                app,
+                &id,
+                destination,
+                *quality,
+                cancellation,
+                report_progress,
+            )
+            .await
+        }
         Err(error) => Err(error),
     };
 
