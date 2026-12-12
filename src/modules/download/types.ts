@@ -1,3 +1,5 @@
+import type { VideoQuality } from "@/modules/settings";
+
 /** Mirrors `DownloadError::kind` in `src-tauri/src/download/error.rs`. */
 export type DownloadErrorKind =
   | "alreadyRunning"
@@ -51,6 +53,13 @@ export type SessionHistoryEntry = {
   /** Milliseconds since the epoch. */
   finishedAt: number;
 } & FinishedDownloadState;
+
+/** How the videos of a queue run are downloaded. */
+export interface DownloadOptions {
+  quality: VideoQuality;
+  /** Absolute path of the destination folder, or `null` for the user's Downloads folder. */
+  destination: string | null;
+}
 
 /** The minimum the download module needs to know about a queued video. */
 export interface DownloadableVideo {

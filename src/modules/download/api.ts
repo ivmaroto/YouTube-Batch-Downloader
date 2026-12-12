@@ -1,16 +1,24 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 
-import { DownloadFailure, type DownloadError, type DownloadStatusEvent } from "./types";
+import {
+  DownloadFailure,
+  type DownloadError,
+  type DownloadOptions,
+  type DownloadStatusEvent,
+} from "./types";
 
 /** Event names emitted by `src-tauri/src/download/events.rs`. */
 const STATUS_EVENT = "download-status";
 const FINISHED_EVENT = "download-finished";
 
 /** Starts processing the given videos in order. Resolves as soon as the backend accepts them. */
-export async function processQueue(videoIds: string[]): Promise<void> {
+export async function processQueue(
+  videoIds: string[],
+  { quality, destination }: DownloadOptions,
+): Promise<void> {
   try {
-    await invoke("process_queue", { videoIds });
+    await invoke("process_queue", { videoIds, quality, destination });
   } catch (error) {
     throw toDownloadFailure(error);
   }

@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { createTauriStorage } from "./queueStorage";
+import { createTauriStorage } from "@/shared/tauriStorage";
 import type { QueuedVideo } from "./types";
 
 interface QueueState {
@@ -36,7 +36,7 @@ export const useQueueStore = create<QueueState>()(
     {
       name: "queue",
       version: 1,
-      storage: createTauriStorage<PersistedQueue>(),
+      storage: createTauriStorage<PersistedQueue>("queue.json"),
       partialize: ({ items }) => ({ items }),
       // The file can be edited or corrupted outside the app: start empty rather than crash.
       merge: (persisted, current) =>

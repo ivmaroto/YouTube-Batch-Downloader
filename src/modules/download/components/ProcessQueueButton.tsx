@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 
 import { useQueueStore } from "@/modules/queue";
+import { useSettingsStore } from "@/modules/settings";
 
 import { selectVideosToDownload, useDownloadStore } from "../useDownloadStore";
 
@@ -10,6 +11,8 @@ export function ProcessQueueButton() {
   const isProcessing = useDownloadStore((state) => state.isProcessing);
   const startError = useDownloadStore((state) => state.startError);
   const start = useDownloadStore((state) => state.start);
+  const quality = useSettingsStore((state) => state.quality);
+  const destination = useSettingsStore((state) => state.downloadFolder);
 
   const videosToDownload = useMemo(
     () => selectVideosToDownload(queuedVideos, states),
@@ -21,7 +24,7 @@ export function ProcessQueueButton() {
       <button
         type="button"
         onClick={() => {
-          void start(videosToDownload);
+          void start(videosToDownload, { quality, destination });
         }}
         disabled={isProcessing || videosToDownload.length === 0}
         className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-medium transition-colors hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-50"

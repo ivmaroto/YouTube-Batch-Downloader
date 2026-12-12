@@ -135,8 +135,10 @@ Search video → Results → Add to queue → Process queue → Download → Don
 
 - **Search without an API key:** uses `yt-dlp "ytsearch20:query"`, so neither the YouTube Data API nor its quotas are needed.
 - **yt-dlp and ffmpeg bundled** with the app as _sidecars_. ffmpeg is required to merge video and audio above 720p.
-- **Local JSON persistence**, no database.
-- **Downloads:** "Process queue" sends the queued video ids to Rust, which downloads them in queue order, two at a time, into the user's Downloads folder as MP4 (best quality up to 1080p, named `Title [id].mp4`). Each change of state is emitted as a `download-status` event, and `download-finished` is emitted when the whole batch is done.
+- **Local JSON persistence**, no database: the queue is saved in `queue.json` and the settings in `settings.json`, both in the app data folder.
+- **Downloads:** "Process queue" sends the queued video ids, the chosen quality and the destination folder to Rust, which downloads them in queue order, two at a time, named `Title [id].ext`. Each change of state is emitted as a `download-status` event, and `download-finished` is emitted when the whole batch is done.
+- **Quality:** 1080p, 720p and 480p download the best streams up to that height and always produce MP4 (1080p is the default). "Best available" has no limit; it keeps MP4 when the streams fit in it and falls back to MKV otherwise, as happens with most 4K and HDR videos.
+- **Destination folder:** chosen with the system folder picker (`tauri-plugin-dialog`, limited to opening folders). Until the user picks one, videos go to their Downloads folder; the path is not stored, so it follows the system if it changes.
 
 ---
 
@@ -254,7 +256,7 @@ Development follows complete vertical slices: each phase delivers functionality 
 | 2     | V2 + V3 | Working queue and queue persistence                                   | ✅ Done    |
 | 3     | V4 + V5 | yt-dlp integration and queue processing                               | ✅ Done    |
 | 4     | V6      | Progress, states, errors, cancellation and session history            | ✅ Done    |
-| 5     | V7      | Settings: destination folder and quality                              | ⏳ Pending |
+| 5     | V7      | Settings: destination folder and quality                              | ✅ Done    |
 | 6     | V8      | UX improvements, installer and yt-dlp updates                         | ⏳ Pending |
 
 ---

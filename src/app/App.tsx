@@ -8,6 +8,7 @@ import {
 } from "@/modules/download";
 import { QueuePanel, useQueuedIds, useQueueStore } from "@/modules/queue";
 import { SearchPanel } from "@/modules/search";
+import { DownloadSettingsPanel } from "@/modules/settings";
 
 export function App() {
   const addToQueue = useQueueStore((state) => state.add);
@@ -26,6 +27,7 @@ export function App() {
         </div>
         <aside className="flex w-80 shrink-0 flex-col gap-4 border-l border-zinc-800 p-6 lg:w-96">
           <QueuePanel ItemStatus={DownloadStatusBadge} isLocked={isDownloading} />
+          <DownloadSettingsPanel isLocked={isDownloading} />
           <div className="flex items-start gap-2">
             <div className="flex-1">
               <ProcessQueueButton />
