@@ -16,8 +16,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "check": "npm run typecheck && npm run lint && npm run format:check && npm test",
-    "fetch:yt-dlp": "node scripts/fetch-yt-dlp.mjs",
-    "postinstall": "npm run fetch:yt-dlp"
+    "fetch:sidecars": "node scripts/fetch-sidecars.mjs",
+    "postinstall": "npm run fetch:sidecars"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",

@@ -1,0 +1,61 @@
+import { invoke } from "@tauri-apps/api/core";
+import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+
+import { DownloadFailure, type DownloadError, type DownloadStatusEvent } from "./types";
+
+/** Event names emitted by `src-tauri/src/download/events.rs`. */
+const STATUS_EVENT = "download-status";
+const FINISHED_EVENT = "download-finished";
+
+/** Starts processing the given videos in order. Resolves as soon as the backend accepts them. */
+export async function processQueue(videoIds: string[]): Promise<void> {
+  try {
+    await invoke("process_queue", { videoIds });
+  } catch (error) {
+    throw toDownloadFailure(error);
+  }
+}
+
+interface DownloadEventHandlers {
+  onStatus: (event: DownloadStatusEvent) => void;
+  onFinished: () => void;
+}
+
+export async function listenToDownloadEvents({
+  onStatus,
+  onFinished,
+}: DownloadEventHandlers): Promise<UnlistenFn> {
+  const unlisteners = await Promise.all([
+    listen<DownloadStatusEvent>(STATUS_EVENT, (event) => {
+      onStatus(event.payload);
+    }),
+    listen(FINISHED_EVENT, onFinished),
+  ]);
+  return () => {
+    unlisteners.forEach((unlisten) => {
+      unlisten();
+    });
+  };
+}
+
+export function toDownloadFailure(error: unknown): DownloadFailure {
+  if (error instanceof DownloadFailure) {
+    return error;
+  }
+  if (isDownloadError(error)) {
+    return new DownloadFailure(error);
+  }
+  const message = error instanceof Error ? error.message : String(error);
+  return new DownloadFailure({ kind: "failed", message });
+}
+
+function isDownloadError(value: unknown): value is DownloadError {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    "kind" in value &&
+    "message" in value &&
+    typeof value.kind === "string" &&
+    typeof value.message === "string"
+  );
+}

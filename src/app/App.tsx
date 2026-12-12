@@ -1,9 +1,17 @@
+import {
+  DownloadStatusBadge,
+  ProcessQueueButton,
+  useDownloadEvents,
+  useDownloadStore,
+} from "@/modules/download";
 import { QueuePanel, useQueuedIds, useQueueStore } from "@/modules/queue";
 import { SearchPanel } from "@/modules/search";
 
 export function App() {
   const addToQueue = useQueueStore((state) => state.add);
   const queuedIds = useQueuedIds();
+  const isDownloading = useDownloadStore((state) => state.isProcessing);
+  useDownloadEvents();
 
   return (
     <main className="flex h-full flex-col">
@@ -14,8 +22,9 @@ export function App() {
         <div className="flex min-w-0 flex-1 flex-col p-6">
           <SearchPanel onAddToQueue={addToQueue} queuedIds={queuedIds} />
         </div>
-        <aside className="flex w-80 shrink-0 flex-col border-l border-zinc-800 p-6 lg:w-96">
-          <QueuePanel />
+        <aside className="flex w-80 shrink-0 flex-col gap-4 border-l border-zinc-800 p-6 lg:w-96">
+          <QueuePanel ItemStatus={DownloadStatusBadge} isLocked={isDownloading} />
+          <ProcessQueueButton />
         </aside>
       </div>
     </main>

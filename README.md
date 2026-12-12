@@ -136,6 +136,7 @@ Search video → Results → Add to queue → Process queue → Download → Don
 - **Search without an API key:** uses `yt-dlp "ytsearch20:query"`, so neither the YouTube Data API nor its quotas are needed.
 - **yt-dlp and ffmpeg bundled** with the app as _sidecars_. ffmpeg is required to merge video and audio above 720p.
 - **Local JSON persistence**, no database.
+- **Downloads:** "Process queue" sends the queued video ids to Rust, which downloads them in queue order, two at a time, into the user's Downloads folder as MP4 (best quality up to 1080p, named `Title [id].mp4`). Each change of state is emitted as a `download-status` event, and `download-finished` is emitted when the whole batch is done.
 
 ---
 
@@ -158,7 +159,7 @@ npm ci
 npm run tauri dev
 ```
 
-`npm ci` also downloads the pinned [yt-dlp](https://github.com/yt-dlp/yt-dlp) release into `src-tauri/binaries/` (verified against its SHA-256 checksum). The binary is not committed; run `npm run fetch:yt-dlp` to download it again.
+`npm ci` also downloads the pinned [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [ffmpeg](https://github.com/eugeneware/ffmpeg-static) releases into `src-tauri/binaries/`, each verified against its SHA-256 checksum. The binaries are not committed; run `npm run fetch:sidecars` to download them again.
 
 The first run takes a few minutes while the Rust dependencies compile.
 
@@ -170,18 +171,18 @@ The first run takes a few minutes while the Rust dependencies compile.
 
 ## Available scripts
 
-| Command                | Description                                  |
-| ---------------------- | -------------------------------------------- |
-| `npm run tauri dev`    | Start the app in development mode.           |
-| `npm run tauri build`  | Build the Windows installers (MSI and NSIS). |
-| `npm run check`        | Run typecheck, lint, format check and tests. |
-| `npm run typecheck`    | Check TypeScript types.                      |
-| `npm test`             | Run the unit tests with Vitest.              |
-| `npm run lint`         | Lint the code with ESLint.                   |
-| `npm run lint:fix`     | Automatically fix what ESLint can fix.       |
-| `npm run format`       | Format the code with Prettier.               |
-| `npm run format:check` | Check formatting without modifying files.    |
-| `npm run fetch:yt-dlp` | Download the pinned yt-dlp sidecar.          |
+| Command                  | Description                                     |
+| ------------------------ | ----------------------------------------------- |
+| `npm run tauri dev`      | Start the app in development mode.              |
+| `npm run tauri build`    | Build the Windows installers (MSI and NSIS).    |
+| `npm run check`          | Run typecheck, lint, format check and tests.    |
+| `npm run typecheck`      | Check TypeScript types.                         |
+| `npm test`               | Run the unit tests with Vitest.                 |
+| `npm run lint`           | Lint the code with ESLint.                      |
+| `npm run lint:fix`       | Automatically fix what ESLint can fix.          |
+| `npm run format`         | Format the code with Prettier.                  |
+| `npm run format:check`   | Check formatting without modifying files.       |
+| `npm run fetch:sidecars` | Download the pinned yt-dlp and ffmpeg sidecars. |
 
 In `src-tauri/`: `cargo fmt`, `cargo clippy --all-targets -- -D warnings` and `cargo test`.
 
@@ -201,9 +202,10 @@ In `src-tauri/`: `cargo fmt`, `cargo clippy --all-targets -- -D warnings` and `c
 │   └── shared/             # Domain-agnostic components and utilities
 ├── src-tauri/              # Rust core (commands, yt-dlp processes, events)
 │   ├── src/search/         # search_videos command and yt-dlp output parsing
+│   ├── src/download/       # process_queue command: download engine and its events
 │   ├── src/yt_dlp.rs       # Runs the yt-dlp sidecar and classifies its errors
 │   └── binaries/           # Downloaded sidecars (git-ignored)
-├── scripts/                # Development scripts (yt-dlp download)
+├── scripts/                # Development scripts (sidecar download)
 └── .github/workflows/      # Continuous integration
 ```
 
@@ -250,7 +252,7 @@ Development follows complete vertical slices: each phase delivers functionality 
 | 0     | —       | Foundations: Tauri, React, TypeScript, Tailwind, ESLint, Prettier, CI | ✅ Done    |
 | 1     | V1      | Working search                                                        | ✅ Done    |
 | 2     | V2 + V3 | Working queue and queue persistence                                   | ✅ Done    |
-| 3     | V4 + V5 | yt-dlp integration and queue processing                               | ⏳ Pending |
+| 3     | V4 + V5 | yt-dlp integration and queue processing                               | ✅ Done    |
 | 4     | V6      | Progress, states, errors, cancellation and session history            | ⏳ Pending |
 | 5     | V7      | Settings: destination folder and quality                              | ⏳ Pending |
 | 6     | V8      | UX improvements, installer and yt-dlp updates                         | ⏳ Pending |
