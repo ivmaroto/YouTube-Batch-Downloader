@@ -202,7 +202,7 @@ In `src-tauri/`: `cargo fmt`, `cargo clippy --all-targets -- -D warnings` and `c
 │   └── shared/             # Domain-agnostic components and utilities
 ├── src-tauri/              # Rust core (commands, yt-dlp processes, events)
 │   ├── src/search/         # search_videos command and yt-dlp output parsing
-│   ├── src/download/       # process_queue command: download engine and its events
+│   ├── src/download/       # Download engine: queue, progress, cancellation and cleanup
 │   ├── src/yt_dlp.rs       # Runs the yt-dlp sidecar and classifies its errors
 │   └── binaries/           # Downloaded sidecars (git-ignored)
 ├── scripts/                # Development scripts (sidecar download)
@@ -253,7 +253,7 @@ Development follows complete vertical slices: each phase delivers functionality 
 | 1     | V1      | Working search                                                        | ✅ Done    |
 | 2     | V2 + V3 | Working queue and queue persistence                                   | ✅ Done    |
 | 3     | V4 + V5 | yt-dlp integration and queue processing                               | ✅ Done    |
-| 4     | V6      | Progress, states, errors, cancellation and session history            | ⏳ Pending |
+| 4     | V6      | Progress, states, errors, cancellation and session history            | ✅ Done    |
 | 5     | V7      | Settings: destination folder and quality                              | ⏳ Pending |
 | 6     | V8      | UX improvements, installer and yt-dlp updates                         | ⏳ Pending |
 

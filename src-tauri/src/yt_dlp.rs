@@ -15,6 +15,26 @@ const BASE_ARGS: [&str; 6] = [
     "15",
 ];
 
+/// Fragments of yt-dlp error output that mean the disk ran out of space (Linux and Windows).
+const DISK_FULL_MARKERS: [&str; 4] = [
+    "no space left on device",
+    "[errno 28]",
+    "not enough space on the disk",
+    "[winerror 112]",
+];
+
+/// Fragments of yt-dlp error output that mean the video itself cannot be downloaded.
+const VIDEO_UNAVAILABLE_MARKERS: [&str; 8] = [
+    "video unavailable",
+    "private video",
+    "this video has been removed",
+    "this video is not available",
+    "is not a valid url",
+    "incomplete youtube id",
+    "unsupported url",
+    "http error 404",
+];
+
 /// Fragments of yt-dlp error output that mean YouTube could not be reached.
 const NETWORK_ERROR_MARKERS: [&str; 11] = [
     "unable to download",
@@ -36,6 +56,10 @@ pub enum YtDlpError {
     Unavailable(String),
     #[error("Could not connect to YouTube. Check your internet connection.")]
     Unreachable,
+    #[error("There is not enough free space in the destination folder.")]
+    DiskFull,
+    #[error("This video is not available: {0}")]
+    VideoUnavailable(String),
     #[error("{0}")]
     Failed(String),
 }
@@ -66,24 +90,38 @@ pub async fn run(app: &AppHandle, args: &[&str]) -> Result<String, YtDlpError> {
 /// Maps yt-dlp error output to an error the user can act on.
 pub fn classify_failure(stderr: &str) -> YtDlpError {
     let normalized = stderr.to_lowercase();
-    if NETWORK_ERROR_MARKERS
-        .iter()
-        .any(|marker| normalized.contains(marker))
-    {
-        return YtDlpError::Unreachable;
+    let mentions = |markers: &[&str]| markers.iter().any(|marker| normalized.contains(marker));
+
+    // Checked from the most to the least specific: a 404 also says "unable to download".
+    if mentions(&DISK_FULL_MARKERS) {
+        YtDlpError::DiskFull
+    } else if mentions(&VIDEO_UNAVAILABLE_MARKERS) {
+        YtDlpError::VideoUnavailable(last_error_line(stderr))
+    } else if mentions(&NETWORK_ERROR_MARKERS) {
+        YtDlpError::Unreachable
+    } else {
+        YtDlpError::Failed(last_error_line(stderr))
     }
-    YtDlpError::Failed(last_error_line(stderr))
 }
 
-/// yt-dlp prints its fatal error last, prefixed with `ERROR:`.
+/// yt-dlp prints its fatal error last, as `ERROR: [extractor] video id: message`.
 fn last_error_line(stderr: &str) -> String {
     stderr
         .lines()
         .rev()
         .map(str::trim)
         .find(|line| !line.is_empty())
-        .map(|line| line.trim_start_matches("ERROR:").trim().to_owned())
+        .map(|line| without_extractor_prefix(line.trim_start_matches("ERROR:").trim()).to_owned())
         .unwrap_or_else(|| "yt-dlp exited without an error message.".to_owned())
+}
+
+/// Drops the `[youtube] dQw4w9WgXcQ: ` prefix, which means nothing to the user.
+fn without_extractor_prefix(message: &str) -> &str {
+    message
+        .strip_prefix('[')
+        .and_then(|rest| rest.split_once("] "))
+        .and_then(|(_, rest)| rest.split_once(": "))
+        .map_or(message, |(_, text)| text.trim())
 }
 
 #[cfg(test)]
@@ -110,6 +148,35 @@ mod tests {
             YtDlpError::Failed(message) => assert_eq!(message, "Sign in to confirm your age"),
             other => panic!("unexpected error: {other:?}"),
         }
+    }
+
+    #[test]
+    fn unavailable_video_keeps_the_reason_without_the_extractor_prefix() {
+        let stderr = "ERROR: [youtube] dQw4w9WgXcQ: Video unavailable. This video is private";
+        match classify_failure(stderr) {
+            YtDlpError::VideoUnavailable(reason) => {
+                assert_eq!(reason, "Video unavailable. This video is private");
+            }
+            other => panic!("unexpected error: {other:?}"),
+        }
+    }
+
+    #[test]
+    fn not_found_is_unavailable_rather_than_offline() {
+        let stderr = "ERROR: [youtube] abc: Unable to download webpage: HTTP Error 404: Not Found";
+        assert!(matches!(
+            classify_failure(stderr),
+            YtDlpError::VideoUnavailable(_)
+        ));
+    }
+
+    #[test]
+    fn full_disk_is_detected_on_linux_and_windows() {
+        let linux = "ERROR: unable to write data: [Errno 28] No space left on device";
+        let windows =
+            "ERROR: unable to write data: [WinError 112] There is not enough space on the disk";
+        assert!(matches!(classify_failure(linux), YtDlpError::DiskFull));
+        assert!(matches!(classify_failure(windows), YtDlpError::DiskFull));
     }
 
     #[test]

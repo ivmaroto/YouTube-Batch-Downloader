@@ -21,7 +21,10 @@ impl SearchError {
             Self::EmptyQuery | Self::QueryTooLong(_) => "invalidQuery",
             Self::YtDlp(YtDlpError::Unavailable(_)) => "engineUnavailable",
             Self::YtDlp(YtDlpError::Unreachable) => "offline",
-            Self::YtDlp(YtDlpError::Failed(_)) | Self::InvalidOutput(_) => "failed",
+            Self::YtDlp(
+                YtDlpError::Failed(_) | YtDlpError::DiskFull | YtDlpError::VideoUnavailable(_),
+            )
+            | Self::InvalidOutput(_) => "failed",
         }
     }
 }

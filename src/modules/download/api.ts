@@ -16,6 +16,16 @@ export async function processQueue(videoIds: string[]): Promise<void> {
   }
 }
 
+/** Cancels one video, whether it is downloading or still waiting its turn. */
+export async function cancelDownload(videoId: string): Promise<void> {
+  await invoke("cancel_download", { videoId });
+}
+
+/** Cancels every video of the queue being processed. */
+export async function cancelQueue(): Promise<void> {
+  await invoke("cancel_queue");
+}
+
 interface DownloadEventHandlers {
   onStatus: (event: DownloadStatusEvent) => void;
   onFinished: () => void;
