@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
+import { getCurrentWindow, UserAttentionType } from "@tauri-apps/api/window";
 
 import {
   DownloadFailure,
@@ -54,6 +55,14 @@ export async function listenToDownloadEvents({
       unlisten();
     });
   };
+}
+
+/** Flashes the taskbar button when the queue finishes while the user is in another app. */
+export async function requestAttentionIfInBackground(): Promise<void> {
+  const window = getCurrentWindow();
+  if (!(await window.isFocused())) {
+    await window.requestUserAttention(UserAttentionType.Informational);
+  }
 }
 
 export function toDownloadFailure(error: unknown): DownloadFailure {

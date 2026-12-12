@@ -1,6 +1,11 @@
 @import "tailwindcss";
 
 @layer base {
+  html {
+    /* Dark native controls: scrollbars, select menus and the search input's clear button. */
+    color-scheme: dark;
+  }
+
   html,
   body,
   #root {
@@ -9,5 +14,22 @@
 
   body {
     @apply bg-zinc-950 text-zinc-100 antialiased select-none;
+  }
+
+  /* Visible only when navigating with the keyboard, never on mouse clicks. */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-red-500;
+  }
+
+  ::-webkit-scrollbar {
+    @apply size-2.5;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full border-2 border-solid border-transparent bg-zinc-700 bg-clip-padding;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-zinc-600;
   }
 }

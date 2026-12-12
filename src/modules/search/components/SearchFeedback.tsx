@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+import { EmptyState } from "@/shared/components/EmptyState";
+import { SearchIcon } from "@/shared/components/icons";
+
 import type { SearchErrorKind, SearchFailure, SearchState } from "../types";
 
 const ERROR_MESSAGES: Record<SearchErrorKind, string | null> = {
@@ -18,11 +21,19 @@ interface SearchFeedbackProps {
 export function SearchFeedback({ state }: SearchFeedbackProps) {
   switch (state.status) {
     case "idle":
-      return <Message>Search for videos to add them to your download queue.</Message>;
+      return (
+        <EmptyState Icon={SearchIcon} title="Find videos to download">
+          Search YouTube, add the videos you want to the queue and download them in one go.
+        </EmptyState>
+      );
     case "loading":
       return <Message>Searching for “{state.query}”…</Message>;
     case "success":
-      return <Message>No videos found for “{state.query}”.</Message>;
+      return (
+        <EmptyState Icon={SearchIcon} title={`No videos found for “${state.query}”`}>
+          Check the spelling or try fewer or different words.
+        </EmptyState>
+      );
     case "error":
       return <ErrorMessage error={state.error} />;
   }

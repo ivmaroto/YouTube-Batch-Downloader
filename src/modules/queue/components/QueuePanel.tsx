@@ -1,5 +1,8 @@
 import type { ComponentType } from "react";
 
+import { EmptyState } from "@/shared/components/EmptyState";
+import { QueueIcon } from "@/shared/components/icons";
+
 import type { QueueItemStatusProps } from "../types";
 import { useQueueStore } from "../useQueueStore";
 import { QueueHeader } from "./QueueHeader";
@@ -24,9 +27,9 @@ export function QueuePanel({ ItemStatus, isLocked = false }: QueuePanelProps) {
         {items.length > 0 ? (
           <QueueList items={items} ItemStatus={ItemStatus} isLocked={isLocked} onRemove={remove} />
         ) : (
-          <p role="status" className="py-12 text-center text-sm text-zinc-400">
-            Your queue is empty. Add videos from the search results with +.
-          </p>
+          <EmptyState Icon={QueueIcon} title="Your queue is empty">
+            Add videos from the search results with + and download them all at once.
+          </EmptyState>
         )}
       </div>
     </section>

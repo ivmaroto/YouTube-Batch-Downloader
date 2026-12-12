@@ -9,6 +9,8 @@ interface QueueState {
   items: QueuedVideo[];
   /** Ignores videos that are already queued. */
   add: (video: QueuedVideo) => void;
+  /** Adds several videos in one update, in order, ignoring the ones already queued. */
+  addMany: (videos: readonly QueuedVideo[]) => void;
   remove: (videoId: string) => void;
   clear: () => void;
 }
@@ -17,14 +19,21 @@ type PersistedQueue = Pick<QueueState, "items">;
 
 export const useQueueStore = create<QueueState>()(
   persist(
-    (set) => ({
+    (set, get) => ({
       items: [],
       add: (video) => {
-        set((state) =>
-          state.items.some((item) => item.id === video.id)
-            ? state
-            : { items: [...state.items, video] },
-        );
+        get().addMany([video]);
+      },
+      addMany: (videos) => {
+        set((state) => {
+          const queuedIds = new Set(state.items.map((item) => item.id));
+          const newVideos = videos.filter(({ id }) => {
+            const isNew = !queuedIds.has(id);
+            queuedIds.add(id);
+            return isNew;
+          });
+          return newVideos.length > 0 ? { items: [...state.items, ...newVideos] } : state;
+        });
       },
       remove: (videoId) => {
         set((state) => ({ items: state.items.filter((item) => item.id !== videoId) }));
