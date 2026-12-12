@@ -1,0 +1,6 @@
+# Normalize line endings so Prettier and rustfmt behave the same on Windows and CI.
+* text=auto eol=lf
+
+*.png binary
+*.ico binary
+*.icns binary
