@@ -6,5 +6,5 @@
 # will have schema files for capabilities auto-completion
 /gen/schemas
 
-# Sidecar binaries downloaded by scripts/fetch-yt-dlp.mjs
+# Sidecar binaries downloaded by scripts/fetch-sidecars.mjs
 /binaries/

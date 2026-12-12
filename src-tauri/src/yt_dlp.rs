@@ -1,7 +1,7 @@
 //! Runs the yt-dlp sidecar bundled with the app and classifies its failures.
 
 use tauri::AppHandle;
-use tauri_plugin_shell::ShellExt;
+use tauri_plugin_shell::{ShellExt, process::Command};
 
 const SIDECAR_NAME: &str = "yt-dlp";
 
@@ -30,7 +30,7 @@ const NETWORK_ERROR_MARKERS: [&str; 11] = [
     "[errno 11001]",
 ];
 
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, Clone, thiserror::Error)]
 pub enum YtDlpError {
     #[error("yt-dlp could not be started: {0}")]
     Unavailable(String),
@@ -40,13 +40,17 @@ pub enum YtDlpError {
     Failed(String),
 }
 
+/// Builds a yt-dlp sidecar command with the base arguments already applied.
+pub fn command(app: &AppHandle) -> Result<Command, YtDlpError> {
+    app.shell()
+        .sidecar(SIDECAR_NAME)
+        .map(|command| command.args(BASE_ARGS))
+        .map_err(|error| YtDlpError::Unavailable(error.to_string()))
+}
+
 /// Runs yt-dlp to completion and returns its standard output.
 pub async fn run(app: &AppHandle, args: &[&str]) -> Result<String, YtDlpError> {
-    let output = app
-        .shell()
-        .sidecar(SIDECAR_NAME)
-        .map_err(|error| YtDlpError::Unavailable(error.to_string()))?
-        .args(BASE_ARGS)
+    let output = command(app)?
         .args(args)
         .output()
         .await
@@ -59,7 +63,8 @@ pub async fn run(app: &AppHandle, args: &[&str]) -> Result<String, YtDlpError> {
     }
 }
 
-fn classify_failure(stderr: &str) -> YtDlpError {
+/// Maps yt-dlp error output to an error the user can act on.
+pub fn classify_failure(stderr: &str) -> YtDlpError {
     let normalized = stderr.to_lowercase();
     if NETWORK_ERROR_MARKERS
         .iter()
