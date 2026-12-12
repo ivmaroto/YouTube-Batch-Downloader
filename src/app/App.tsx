@@ -11,6 +11,8 @@ import { SearchPanel } from "@/modules/search";
 import { DownloadSettingsPanel } from "@/modules/settings";
 import { AppLogo } from "@/shared/components/icons";
 
+import { AboutButton } from "./about/AboutButton";
+
 export function App() {
   const addToQueue = useQueueStore((state) => state.add);
   const addAllToQueue = useQueueStore((state) => state.addMany);
@@ -22,7 +24,8 @@ export function App() {
     <main className="flex h-full flex-col">
       <header className="flex items-center gap-3 border-b border-zinc-800 px-6 py-4">
         <AppLogo className="size-7" />
-        <h1 className="text-lg font-semibold tracking-tight">YouTube Batch Downloader</h1>
+        <h1 className="flex-1 text-lg font-semibold tracking-tight">YouTube Batch Downloader</h1>
+        <AboutButton />
       </header>
       <div className="flex min-h-0 flex-1">
         <div className="flex min-w-0 flex-1 flex-col p-6">

@@ -1,0 +1,42 @@
+YouTube Batch Downloader - Third-party notices
+==============================================
+
+YouTube Batch Downloader is distributed under the MIT license (LICENSE.txt).
+It bundles the following programs, which run as separate executables and keep
+their own licenses.
+
+
+yt-dlp
+------
+
+Downloads and searches videos.
+
+License:  The Unlicense (public domain)
+Project:  https://github.com/yt-dlp/yt-dlp
+Source:   https://github.com/yt-dlp/yt-dlp/releases
+
+The app keeps yt-dlp up to date on its own: the copy in use lives in the app's
+local data folder (%LOCALAPPDATA%\com.ivmaroto.youtubebatchdownloader\bin) and
+is updated with yt-dlp's official updater. The yt-dlp executable also contains
+a Python runtime and libraries under their own licenses; see the yt-dlp
+project for details.
+
+
+FFmpeg
+------
+
+Merges the video and audio streams of high-quality downloads.
+
+Build:    FFmpeg 6.1.1 "essentials" static build for Windows by www.gyan.dev,
+          as redistributed by https://github.com/eugeneware/ffmpeg-static
+          (release b6.1.1)
+License:  GNU General Public License, version 3 (FFmpeg-GPL-3.0.txt)
+Source:   https://github.com/FFmpeg/FFmpeg/commit/e38092ef93
+          Build scripts and configuration: https://www.gyan.dev/ffmpeg/builds/
+
+FFmpeg is a trademark of Fabrice Bellard, originator of the FFmpeg project.
+The FFmpeg binary is included unmodified. You may obtain, modify and
+redistribute its source code under the terms of the GPL v3. If any of the
+links above stops working, open an issue at
+https://github.com/ivmaroto/YouTube-Batch-Downloader/issues to get a copy of
+the corresponding source code.
