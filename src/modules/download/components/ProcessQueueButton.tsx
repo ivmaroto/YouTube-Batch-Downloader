@@ -12,11 +12,7 @@ export function ProcessQueueButton() {
   const start = useDownloadStore((state) => state.start);
 
   const videosToDownload = useMemo(
-    () =>
-      selectVideosToDownload(
-        queuedVideos.map((video) => video.id),
-        states,
-      ),
+    () => selectVideosToDownload(queuedVideos, states),
     [queuedVideos, states],
   );
 

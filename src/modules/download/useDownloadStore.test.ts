@@ -8,14 +8,22 @@ vi.mock("@tauri-apps/api/core", () => ({ invoke }));
 
 const downloads = () => useDownloadStore.getState();
 
+const video = (id: string) => ({ id, title: `Video ${id}` });
+
 describe("download store", () => {
   beforeEach(() => {
     invoke.mockReset().mockResolvedValue(undefined);
-    useDownloadStore.setState({ states: {}, isProcessing: false, startError: null });
+    useDownloadStore.setState({
+      states: {},
+      history: [],
+      titles: {},
+      isProcessing: false,
+      startError: null,
+    });
   });
 
   it("marks every video as pending and asks the backend to process them in order", async () => {
-    await downloads().start(["a", "b"]);
+    await downloads().start([video("a"), video("b")]);
 
     expect(invoke).toHaveBeenCalledWith("process_queue", { videoIds: ["a", "b"] });
     expect(downloads().isProcessing).toBe(true);
@@ -30,14 +38,14 @@ describe("download store", () => {
   });
 
   it("ignores a second start while the queue is being processed", async () => {
-    await downloads().start(["a"]);
-    await downloads().start(["b"]);
+    await downloads().start([video("a")]);
+    await downloads().start([video("b")]);
 
     expect(invoke).toHaveBeenCalledTimes(1);
   });
 
   it("applies status events from the backend", async () => {
-    await downloads().start(["a", "b"]);
+    await downloads().start([video("a"), video("b")]);
     downloads().applyStatus({ videoId: "a", status: "completed", filePath: "C:\\a.mp4" });
     downloads().applyStatus({
       videoId: "b",
@@ -52,16 +60,48 @@ describe("download store", () => {
   });
 
   it("stops processing when the backend reports the queue is finished", async () => {
-    await downloads().start(["a"]);
+    await downloads().start([video("a")]);
     downloads().finish();
 
     expect(downloads().isProcessing).toBe(false);
   });
 
+  it("records finished videos in the session history, newest first", async () => {
+    await downloads().start([video("a"), video("b")]);
+    downloads().applyStatus({ videoId: "a", status: "downloading", progress: null });
+    downloads().applyStatus({ videoId: "a", status: "completed", filePath: null });
+    downloads().applyStatus({ videoId: "b", status: "cancelled" });
+
+    expect(downloads().history).toEqual([
+      {
+        videoId: "b",
+        title: "Video b",
+        finishedAt: expect.any(Number) as number,
+        status: "cancelled",
+      },
+      {
+        videoId: "a",
+        title: "Video a",
+        finishedAt: expect.any(Number) as number,
+        status: "completed",
+        filePath: null,
+      },
+    ]);
+  });
+
+  it("asks the backend to cancel one video or the whole queue", async () => {
+    await downloads().start([video("a"), video("b")]);
+    downloads().cancel("a");
+    downloads().cancelAll();
+
+    expect(invoke).toHaveBeenCalledWith("cancel_download", { videoId: "a" });
+    expect(invoke).toHaveBeenCalledWith("cancel_queue");
+  });
+
   it("restores the previous state and keeps the error when the backend refuses to start", async () => {
     invoke.mockRejectedValue({ kind: "alreadyRunning", message: "Already running." });
 
-    await downloads().start(["a"]);
+    await downloads().start([video("a")]);
 
     expect(downloads().isProcessing).toBe(false);
     expect(downloads().states).toEqual({});
@@ -73,12 +113,14 @@ describe("download store", () => {
 });
 
 describe("selectVideosToDownload", () => {
-  it("skips videos that were already downloaded and retries failed ones", () => {
+  it("skips videos that were already downloaded and retries failed or cancelled ones", () => {
     const states = {
       a: { status: "completed", filePath: null },
       b: { status: "failed", error: { kind: "failed", message: "Boom" } },
+      c: { status: "cancelled" },
     } as const;
 
-    expect(selectVideosToDownload(["a", "b", "c"], states)).toEqual(["b", "c"]);
+    const videos = ["a", "b", "c", "d"].map(video);
+    expect(selectVideosToDownload(videos, states).map(({ id }) => id)).toEqual(["b", "c", "d"]);
   });
 });

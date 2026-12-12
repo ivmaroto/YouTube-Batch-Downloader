@@ -23,6 +23,8 @@ impl DownloadError {
             Self::InvalidVideoId(_) => "invalidVideo",
             Self::YtDlp(YtDlpError::Unavailable(_)) => "engineUnavailable",
             Self::YtDlp(YtDlpError::Unreachable) => "offline",
+            Self::YtDlp(YtDlpError::DiskFull) => "diskFull",
+            Self::YtDlp(YtDlpError::VideoUnavailable(_)) => "videoUnavailable",
             Self::YtDlp(YtDlpError::Failed(_)) => "failed",
         }
     }
@@ -51,7 +53,14 @@ mod tests {
 
     #[test]
     fn yt_dlp_errors_keep_their_meaning() {
-        let json = serde_json::to_value(DownloadError::YtDlp(YtDlpError::Unreachable)).unwrap();
-        assert_eq!(json["kind"], "offline");
+        let kind = |error: YtDlpError| {
+            serde_json::to_value(DownloadError::YtDlp(error)).unwrap()["kind"].clone()
+        };
+        assert_eq!(kind(YtDlpError::Unreachable), "offline");
+        assert_eq!(kind(YtDlpError::DiskFull), "diskFull");
+        assert_eq!(
+            kind(YtDlpError::VideoUnavailable("Private video".into())),
+            "videoUnavailable"
+        );
     }
 }

@@ -1,6 +1,8 @@
 import {
+  CancelQueueButton,
   DownloadStatusBadge,
   ProcessQueueButton,
+  SessionHistory,
   useDownloadEvents,
   useDownloadStore,
 } from "@/modules/download";
@@ -24,7 +26,13 @@ export function App() {
         </div>
         <aside className="flex w-80 shrink-0 flex-col gap-4 border-l border-zinc-800 p-6 lg:w-96">
           <QueuePanel ItemStatus={DownloadStatusBadge} isLocked={isDownloading} />
-          <ProcessQueueButton />
+          <div className="flex items-start gap-2">
+            <div className="flex-1">
+              <ProcessQueueButton />
+            </div>
+            <CancelQueueButton />
+          </div>
+          <SessionHistory />
         </aside>
       </div>
     </main>

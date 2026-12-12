@@ -1,3 +1,5 @@
+use tauri::RunEvent;
+
 mod download;
 mod search;
 mod yt_dlp;
@@ -10,8 +12,15 @@ pub fn run() {
         .manage(download::DownloadEngine::default())
         .invoke_handler(tauri::generate_handler![
             search::search_videos,
-            download::process_queue
+            download::process_queue,
+            download::cancel_download,
+            download::cancel_queue
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| {
+            if let RunEvent::ExitRequested { api, .. } = event {
+                download::on_exit_requested(app, &api);
+            }
+        });
 }

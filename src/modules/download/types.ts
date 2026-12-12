@@ -5,6 +5,8 @@ export type DownloadErrorKind =
   | "invalidVideo"
   | "engineUnavailable"
   | "offline"
+  | "diskFull"
+  | "videoUnavailable"
   | "failed";
 
 export interface DownloadError {
@@ -12,17 +14,49 @@ export interface DownloadError {
   message: string;
 }
 
+/** Mirrors `DownloadProgress` in `src-tauri/src/download/progress.rs`. */
+export interface DownloadProgress {
+  /** Videos above 720p are downloaded as separate video and audio streams. */
+  stream: "video" | "audio";
+  /** `null` when YouTube does not report the size. */
+  percent: number | null;
+  bytesPerSecond: number | null;
+  etaSeconds: number | null;
+}
+
 /** Mirrors `DownloadStatusEvent` in `src-tauri/src/download/events.rs`. */
 export type DownloadStatusEvent = { videoId: string } & (
-  | { status: "downloading" }
+  | { status: "downloading"; progress: DownloadProgress | null }
+  | { status: "processing" }
   | { status: "completed"; filePath: string | null }
   | { status: "failed"; error: DownloadError }
+  | { status: "cancelled" }
 );
 
 type WithoutVideoId<T> = T extends unknown ? Omit<T, "videoId"> : never;
 
 /** State of one video while the queue is processed. `pending` only exists in the frontend. */
 export type DownloadState = { status: "pending" } | WithoutVideoId<DownloadStatusEvent>;
+
+/** A state after which the video is no longer being processed. */
+export type FinishedDownloadState = Extract<
+  DownloadState,
+  { status: "completed" | "failed" | "cancelled" }
+>;
+
+/** A video that finished processing during this session, successfully or not. */
+export type SessionHistoryEntry = {
+  videoId: string;
+  title: string;
+  /** Milliseconds since the epoch. */
+  finishedAt: number;
+} & FinishedDownloadState;
+
+/** The minimum the download module needs to know about a queued video. */
+export interface DownloadableVideo {
+  id: string;
+  title: string;
+}
 
 export class DownloadFailure extends Error {
   readonly kind: DownloadErrorKind;

@@ -1,53 +1,100 @@
 import { create } from "zustand";
 
-import { processQueue, toDownloadFailure } from "./api";
-import type { DownloadFailure, DownloadState, DownloadStatusEvent } from "./types";
+import { cancelDownload, cancelQueue, processQueue, toDownloadFailure } from "./api";
+import type {
+  DownloadableVideo,
+  DownloadFailure,
+  DownloadState,
+  DownloadStatusEvent,
+  FinishedDownloadState,
+  SessionHistoryEntry,
+} from "./types";
 
 const PENDING: DownloadState = { status: "pending" };
 
 interface DownloadStoreState {
   /** Download state of each video processed during this session, by video id. */
   states: Partial<Record<string, DownloadState>>;
+  /** Videos that finished during this session, newest first. */
+  history: SessionHistoryEntry[];
+  /** Titles of the videos sent to the backend, so the history survives removing them from the queue. */
+  titles: Partial<Record<string, string>>;
   isProcessing: boolean;
   /** Why the last attempt to start processing was rejected, if it was. */
   startError: DownloadFailure | null;
-  start: (videoIds: string[]) => Promise<void>;
+  start: (videos: readonly DownloadableVideo[]) => Promise<void>;
+  cancel: (videoId: string) => void;
+  cancelAll: () => void;
   applyStatus: (event: DownloadStatusEvent) => void;
   finish: () => void;
 }
 
 export const useDownloadStore = create<DownloadStoreState>()((set, get) => ({
   states: {},
+  history: [],
+  titles: {},
   isProcessing: false,
   startError: null,
-  start: async (videoIds) => {
-    if (get().isProcessing || videoIds.length === 0) {
+  start: async (videos) => {
+    if (get().isProcessing || videos.length === 0) {
       return;
     }
     const previousStates = get().states;
-    set({
+    set((current) => ({
       isProcessing: true,
       startError: null,
-      states: { ...previousStates, ...Object.fromEntries(videoIds.map((id) => [id, PENDING])) },
-    });
+      states: { ...previousStates, ...Object.fromEntries(videos.map(({ id }) => [id, PENDING])) },
+      titles: {
+        ...current.titles,
+        ...Object.fromEntries(videos.map(({ id, title }) => [id, title])),
+      },
+    }));
     try {
-      await processQueue(videoIds);
+      await processQueue(videos.map(({ id }) => id));
     } catch (error) {
       set({ isProcessing: false, states: previousStates, startError: toDownloadFailure(error) });
     }
   },
+  cancel: (videoId) => {
+    cancelDownload(videoId).catch(logCancelError);
+  },
+  cancelAll: () => {
+    cancelQueue().catch(logCancelError);
+  },
   applyStatus: ({ videoId, ...state }) => {
-    set((current) => ({ states: { ...current.states, [videoId]: state } }));
+    set((current) => ({
+      states: { ...current.states, [videoId]: state },
+      history: isFinished(state)
+        ? [
+            {
+              videoId,
+              title: current.titles[videoId] ?? videoId,
+              finishedAt: Date.now(),
+              ...state,
+            },
+            ...current.history,
+          ]
+        : current.history,
+    }));
   },
   finish: () => {
     set({ isProcessing: false });
   },
 }));
 
-/** Videos that still need to be downloaded: never processed, or failed last time. */
-export function selectVideosToDownload(
-  videoIds: readonly string[],
+/** Videos that still need to be downloaded: never processed, or failed or cancelled last time. */
+export function selectVideosToDownload<T extends DownloadableVideo>(
+  videos: readonly T[],
   states: DownloadStoreState["states"],
-): string[] {
-  return videoIds.filter((id) => states[id]?.status !== "completed");
+): T[] {
+  return videos.filter(({ id }) => states[id]?.status !== "completed");
+}
+
+export function isFinished(state: DownloadState): state is FinishedDownloadState {
+  return state.status === "completed" || state.status === "failed" || state.status === "cancelled";
+}
+
+function logCancelError(error: unknown): void {
+  // The backend command cannot fail; this only happens if the app is shutting down.
+  console.error("Could not cancel the download.", error);
 }
