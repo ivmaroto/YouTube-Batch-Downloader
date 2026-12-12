@@ -42,7 +42,7 @@ function ErrorMessage({ error }: { error: SearchFailure }) {
   return (
     <div role="alert" className="py-12 text-center text-sm">
       <p className="text-red-400">{friendlyMessage ?? error.message}</p>
-      {friendlyMessage && error.kind === "failed" && (
+      {friendlyMessage && error.kind !== "offline" && (
         <p className="mt-2 text-xs break-words text-zinc-500 select-text">{error.message}</p>
       )}
     </div>
